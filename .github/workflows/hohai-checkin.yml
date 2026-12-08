@@ -3,7 +3,7 @@ name: 🔄 Hohai Auto Checkin
 on:
   # 手动触发
   workflow_dispatch:
-  
+
   # 定时触发
   schedule:
     # 2次签到，确保不漏签
@@ -25,17 +25,17 @@ jobs:
       PROJECT_DIR: hohai
       SCRIPT_NAME: hohai_checkin.py
       SCRIPT_DESC: Hohai 签到脚本
-    
+
     steps:
       # 步骤 1: 检出公开仓库
       - name: 📥 检出公开仓库
         uses: actions/checkout@v4
-      
+
       # 步骤 1.5: 创建输出目录
       - name: 📁 创建输出目录
         run: mkdir -p ${{ github.repository_owner }}-${{ github.event.repository.name }}-${{ env.PROJECT_DIR }}
         working-directory: .
-      
+
       # 步骤 2: 检出私有仓库
       - name: 🔐 检出私有仓库
         uses: actions/checkout@v4
@@ -97,8 +97,21 @@ jobs:
           HOHAI_BATCH: ${{ secrets.HOHAI_BATCH }}
           HY2_PROXY_URL: ${{ secrets.HY2_PROXY_URL }}
           SOCKS_PORT: ${{ secrets.SOCKS_PORT || '51080' }}
-        run: xvfb-run -a python ${{ env.SCRIPT_NAME }}
+        run: |
+          mkdir -p logs
+          set -o pipefail
+          xvfb-run -a python ${{ env.SCRIPT_NAME }} 2>&1 | tee "logs/run-$(date +%Y%m%d-%H%M%S).log"
         working-directory: ${{ github.repository_owner }}-${{ github.event.repository.name }}-${{ env.PROJECT_DIR }}
+
+      # 步骤 7.5: 上传运行日志（保留 14 天，便于排查失败原因）
+      - name: 📤 上传运行日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hohai-log-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ github.repository_owner }}-${{ github.event.repository.name }}-${{ env.PROJECT_DIR }}/logs/
+          retention-days: 14
+          if-no-files-found: warn
 
       # 步骤 8: 提交时间文件到公开库
       - name: ⏱️ 提交时间文件
@@ -113,9 +126,16 @@ jobs:
           else
             TIMESTAMP=$(date +'%Y-%m-%d %H:%M:%S')
             git commit -m "⏱️ 更新 hohai 时间文件: $TIMESTAMP"
-            git fetch origin main
-            git push -f origin HEAD:main
-            echo "✅ 更改已推送"
+            for _try in 1 2 3; do
+              if git push origin HEAD:main; then
+                echo "✅ 更改已推送"
+                exit 0
+              fi
+              echo "第 $_try 次推送失败，rebase 后重试"
+              git pull --rebase origin main
+              sleep 3
+            done
+            echo "::warning::time.txt 3 次推送均失败，本次未更新（不影响本次执行结果）"
           fi
 
 # schedule-refresh 2026-11-16: re-register cron trigger after scheduler stall
