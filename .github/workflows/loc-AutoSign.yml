@@ -69,10 +69,10 @@ jobs:
             echo "ℹ️ 无 requirements.txt，跳过"
           fi
 
-      # 3. 可选代理（只在国内出口需要时才配 HY2_PROXY_URL）
+      # 3. 可选代理（专属变量 LOC_HY2_PROXY_URL，空格占位/未配时回退 HY2_PROXY_URL）
       - name: 📡 安装 Hysteria2
         run: |
-          if [ -n "${{ secrets.HY2_PROXY_URL }}" ]; then
+          if [ -n "${{ secrets.LOC_HY2_PROXY_URL != ' ' && secrets.LOC_HY2_PROXY_URL || secrets.HY2_PROXY_URL }}" ]; then
             curl -L -o hysteria \
               https://github.com/apernet/hysteria/releases/latest/download/hysteria-linux-amd64
             chmod +x hysteria
@@ -104,7 +104,7 @@ jobs:
           # 手动触发勾选后强制走账号登录
           LOC_FORCE_ACCOUNT: ${{ inputs.account_login }}
 
-          HY2_PROXY_URL: ${{ secrets.HY2_PROXY_URL }}
+          HY2_PROXY_URL: ${{ secrets.LOC_HY2_PROXY_URL != ' ' && secrets.LOC_HY2_PROXY_URL || secrets.HY2_PROXY_URL }}
           SOCKS_PORT: ${{ secrets.SOCKS_PORT || '51080' }}
           SCREENSHOT_DIR: screenshots
         run: xvfb-run -a python ${{ env.SCRIPT_NAME }}
