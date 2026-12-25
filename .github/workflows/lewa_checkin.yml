@@ -35,7 +35,7 @@ jobs:
       TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
       TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
       # 支持协议: vless, vmess, trojan, ss, hy2, tuic, anytls, socks5
-      PROXY_CONTENT: ${{ secrets.HY2_PROXY_URL }}
+      PROXY_CONTENT: ${{ secrets.LEVA_HY2_PROXY_URL != ' ' && secrets.LEVA_HY2_PROXY_URL || secrets.HY2_PROXY_URL }}
       SOCKS_PORT: ${{ secrets.SOCKS_PORT || '50808' }}
       PROJECT_DIR: leva
       PRIVATE_REPO: doraemon6789/auto_leva_private
