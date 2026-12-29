@@ -155,14 +155,21 @@ else:
 print(f"forwarder up on 127.0.0.1:{SOCKS_PORT}")
 
 # Patch private script: start_proxy() becomes no-op, guard terminate/kill.
+print(f"private dir: {PRIVATE_DIR} exists={PRIVATE_DIR.exists()}")
+py_files = sorted(PRIVATE_DIR.rglob("*.py")) if PRIVATE_DIR.exists() else []
+print("py files:", [str(x.relative_to(PRIVATE_DIR)) for x in py_files])
 patched = 0
-for py in PRIVATE_DIR.rglob("*.py"):
+for py in py_files:
     text = py.read_text(encoding="utf-8", errors="ignore")
-    if "def start_proxy" not in text:
+    if "start_proxy" not in text:
         continue
-    new = re.sub(r"(?m)^(def start_proxy\([^\n]*\):[ \t]*\n)",
-                 r"\1    return None  # socks shim: local forwarder already running\n",
-                 text, count=1)
+    for line in text.splitlines():
+        if "start_proxy" in line:
+            print(f"{py.name}: {line.strip()[:120]}")
+    def _repl(m):
+        return m.group(0) + m.group(1) + "    return None  # socks shim\n"
+    new = re.sub(r"(?m)^([ \t]*)(?:async )?def start_proxy\([^\n]*\):[ \t]*\n",
+                 _repl, text, count=1)
     new = re.sub(r"proxy_process\.(terminate|kill)\(\)",
                  r"(proxy_process.\1() if proxy_process else None)", new)
     if new != text:
