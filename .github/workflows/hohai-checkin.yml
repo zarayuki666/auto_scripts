@@ -104,6 +104,7 @@ jobs:
           HOHAI_BATCH: ${{ secrets.HOHAI_BATCH }}
           HY2_PROXY_URL: ${{ secrets.HOHAI_HY2_PROXY_URL != ' ' && secrets.HOHAI_HY2_PROXY_URL || secrets.HY2_PROXY_URL }}
           SOCKS_PORT: ${{ secrets.SOCKS_PORT || '51080' }}
+          PYTHONPATH: ${{ github.workspace }}/.github/scripts/socks_patch
         run: |
           mkdir -p logs
           set -o pipefail
