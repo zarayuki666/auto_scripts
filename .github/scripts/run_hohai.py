@@ -18,6 +18,16 @@ import urllib.parse
 from urllib.parse import urlparse
 
 script = os.environ.get("SCRIPT_NAME", "hohai_checkin.py")
+# Split mode: ACCOUNT_INDEX=1..4 keeps only that line of HOHAI_BATCH,
+# so each scheduled run handles one account, hours apart.
+_idx = os.environ.get("ACCOUNT_INDEX", "0").strip()
+if _idx.isdigit() and int(_idx) > 0:
+    _lines = [l for l in os.environ.get("HOHAI_BATCH", "").splitlines() if l.strip()]
+    if 1 <= int(_idx) <= len(_lines):
+        os.environ["HOHAI_BATCH"] = _lines[int(_idx) - 1]
+        print(f"split mode: account {_idx}/{len(_lines)} only", flush=True)
+    else:
+        print(f"split mode: index {_idx} out of range ({len(_lines)} accounts), running all", flush=True)
 url = os.environ.get("HY2_PROXY_URL", "").strip()
 
 if urlparse(url).scheme not in ("socks", "socks5", "socks5h"):
