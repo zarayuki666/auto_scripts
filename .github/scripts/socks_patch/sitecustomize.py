@@ -25,6 +25,7 @@ if urlparse(_url).scheme in ("socks", "socks5", "socks5h"):
             return None
 
         def exec_module(self, module):
+            module.__loader__ = self._loader
             self._loader.exec_module(module)
             if hasattr(module, "start_proxy"):
                 class _Dummy:
@@ -46,8 +47,11 @@ if urlparse(_url).scheme in ("socks", "socks5", "socks5h"):
                 except Exception:
                     continue
                 if spec is not None and spec.loader is not None:
-                    if isinstance(spec.loader,
-                                  importlib.machinery.SourceFileLoader):
+                    origin = getattr(spec, "origin", "") or ""
+                    if (isinstance(spec.loader,
+                                   importlib.machinery.SourceFileLoader)
+                            and origin.endswith(("checkin_hohai.py",
+                                                 "hohai_checkin.py"))):
                         spec.loader = _WrapLoader(spec.loader)
                     return spec
             return None
