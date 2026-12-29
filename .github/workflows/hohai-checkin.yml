@@ -104,11 +104,10 @@ jobs:
           HOHAI_BATCH: ${{ secrets.HOHAI_BATCH }}
           HY2_PROXY_URL: ${{ secrets.HOHAI_HY2_PROXY_URL != ' ' && secrets.HOHAI_HY2_PROXY_URL || secrets.HY2_PROXY_URL }}
           SOCKS_PORT: ${{ secrets.SOCKS_PORT || '51080' }}
-          PYTHONPATH: ${{ github.workspace }}/.github/scripts/socks_patch
         run: |
           mkdir -p logs
           set -o pipefail
-          xvfb-run -a python ${{ env.SCRIPT_NAME }} 2>&1 | tee "logs/run-$(date +%Y%m%d-%H%M%S).log"
+          xvfb-run -a python ${{ github.workspace }}/.github/scripts/run_hohai.py 2>&1 | tee "logs/run-$(date +%Y%m%d-%H%M%S).log"
         working-directory: ${{ github.repository_owner }}-${{ github.event.repository.name }}-${{ env.PROJECT_DIR }}
 
       # 步骤 7.5: 上传运行日志（保留 14 天，便于排查失败原因）
