@@ -3,11 +3,18 @@ name: 🔄 Hohai Auto Checkin
 on:
   # 手动触发
   workflow_dispatch:
+    inputs:
+      account_index:
+        description: '只跑第几个账号 (0=全部)'
+        required: false
+        default: '0'
 
   # 定时触发
   schedule:
-    # 2次签到，确保不漏签
+    # 4个账号分开跑，每班一个，间隔约6小时
+    - cron: "16 17 * * *"
     - cron: "16 23 * * *"
+    - cron: "35 5 * * *"
     - cron: "35 11 * * *"
 
 # 权限配置：允许提交和推送更改
@@ -104,6 +111,7 @@ jobs:
           HOHAI_BATCH: ${{ secrets.HOHAI_BATCH }}
           HY2_PROXY_URL: ${{ secrets.HOHAI_HY2_PROXY_URL != ' ' && secrets.HOHAI_HY2_PROXY_URL || secrets.HY2_PROXY_URL }}
           SOCKS_PORT: ${{ secrets.SOCKS_PORT || '51080' }}
+          ACCOUNT_INDEX: ${{ github.event.schedule == '16 17 * * *' && '1' || github.event.schedule == '16 23 * * *' && '2' || github.event.schedule == '35 5 * * *' && '3' || github.event.schedule == '35 11 * * *' && '4' || inputs.account_index || '0' }}
         run: |
           mkdir -p logs
           set -o pipefail
