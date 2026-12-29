@@ -11,11 +11,15 @@ on:
 
   # 定时触发
   schedule:
-    # 4个账号分开跑，每班一个，间隔约6小时
+    # 4个账号分开跑，每班一个，每账号一天两次，间隔约3小时
     - cron: "16 17 * * *"
+    - cron: "35 20 * * *"
     - cron: "16 23 * * *"
+    - cron: "35 2 * * *"
     - cron: "35 5 * * *"
+    - cron: "16 8 * * *"
     - cron: "35 11 * * *"
+    - cron: "16 14 * * *"
 
 # 权限配置：允许提交和推送更改
 permissions:
@@ -111,7 +115,7 @@ jobs:
           HOHAI_BATCH: ${{ secrets.HOHAI_BATCH }}
           HY2_PROXY_URL: ${{ secrets.HOHAI_HY2_PROXY_URL != ' ' && secrets.HOHAI_HY2_PROXY_URL || secrets.HY2_PROXY_URL }}
           SOCKS_PORT: ${{ secrets.SOCKS_PORT || '51080' }}
-          ACCOUNT_INDEX: ${{ github.event.schedule == '16 17 * * *' && '1' || github.event.schedule == '16 23 * * *' && '2' || github.event.schedule == '35 5 * * *' && '3' || github.event.schedule == '35 11 * * *' && '4' || inputs.account_index || '0' }}
+          ACCOUNT_INDEX: ${{ github.event.schedule == '16 17 * * *' && '1' || github.event.schedule == '35 20 * * *' && '2' || github.event.schedule == '16 23 * * *' && '3' || github.event.schedule == '35 2 * * *' && '4' || github.event.schedule == '35 5 * * *' && '1' || github.event.schedule == '16 8 * * *' && '2' || github.event.schedule == '35 11 * * *' && '3' || github.event.schedule == '16 14 * * *' && '4' || inputs.account_index || '0' }}
         run: |
           mkdir -p logs
           set -o pipefail
