@@ -28,13 +28,22 @@ _orig_urlparse = urllib.parse.urlparse
 
 def _patched_urlparse(u, *a, **k):
     parsed = _orig_urlparse(u, *a, **k)
-    if parsed.scheme in ("socks", "socks5", "socks5h") and not parsed.username:
+    if parsed.netloc and not parsed.username:
         netloc = "dummy@" + parsed.netloc
         parsed = _orig_urlparse(
             urllib.parse.urlunparse(parsed._replace(netloc=netloc)), *a, **k)
     return parsed
 
 urllib.parse.urlparse = _patched_urlparse
+
+_orig_unquote = urllib.parse.unquote
+
+def _patched_unquote(s, *a, **k):
+    if s is None:
+        return ""
+    return _orig_unquote(s, *a, **k)
+
+urllib.parse.unquote = _patched_unquote
 
 class _DummyPopen:
     def __init__(self, *a, **k):
