@@ -1,8 +1,20 @@
 #!/usr/bin/env python3
-"""Run Hohai checkin script; in socks mode neutralize start_proxy first."""
+"""Run Hohai checkin script; in socks mode neutralize hysteria startup.
+
+The private script parses HY2_PROXY_URL as a hysteria2 link and launches a
+hysteria client that opens socks5://127.0.0.1:SOCKS_PORT. In socks mode a
+local forwarder already listens on that port (socks_shim.py), so:
+- urlparse() gets a dummy username for socks links (script crashes on
+  parsed.username being None otherwise), and
+- subprocess.Popen() calls launching hysteria return a dummy process.
+The script then uses the local forwarder as its socks proxy.
+"""
+import io
 import os
 import runpy
+import subprocess
 import sys
+import urllib.parse
 from urllib.parse import urlparse
 
 script = os.environ.get("SCRIPT_NAME", "hohai_checkin.py")
@@ -12,20 +24,55 @@ if urlparse(url).scheme not in ("socks", "socks5", "socks5h"):
     runpy.run_path(script, run_name="__main__")
     sys.exit(0)
 
-class _Dummy:
-    def terminate(self): pass
-    def kill(self): pass
-    def wait(self, timeout=None): return 0
-    def poll(self): return 0
+_orig_urlparse = urllib.parse.urlparse
 
-globals_dict = {"__name__": "hohai_main", "__file__": script}
+def _patched_urlparse(u, *a, **k):
+    parsed = _orig_urlparse(u, *a, **k)
+    if parsed.scheme in ("socks", "socks5", "socks5h") and not parsed.username:
+        netloc = "dummy@" + parsed.netloc
+        parsed = _orig_urlparse(
+            urllib.parse.urlunparse(parsed._replace(netloc=netloc)), *a, **k)
+    return parsed
+
+urllib.parse.urlparse = _patched_urlparse
+
+class _DummyPopen:
+    def __init__(self, *a, **k):
+        self.args = a[0] if a else k.get("args")
+        self.pid = 0
+        self.returncode = None
+        self.stdout = io.BytesIO(b"")
+        self.stderr = io.BytesIO(b"")
+        self.stdin = io.BytesIO()
+    def poll(self):
+        return self.returncode
+    def wait(self, timeout=None):
+        self.returncode = 0
+        return 0
+    def terminate(self):
+        self.returncode = 0
+    def kill(self):
+        self.returncode = 0
+    def communicate(self, input=None, timeout=None):
+        self.returncode = 0
+        return b"", b""
+    def __enter__(self):
+        return self
+    def __exit__(self, *a):
+        return False
+
+_orig_popen = subprocess.Popen
+
+def _patched_popen(*a, **k):
+    cmd = a[0] if a else k.get("args", "")
+    text = cmd if isinstance(cmd, str) else " ".join(map(str, cmd or []))
+    if "hysteria" in text:
+        print("socks patch: hysteria launch neutralized", flush=True)
+        return _DummyPopen(*a, **k)
+    return _orig_popen(*a, **k)
+
+subprocess.Popen = _patched_popen
+
+globals_dict = {"__name__": "__main__", "__file__": script}
 with open(script, encoding="utf-8") as f:
     exec(compile(f.read(), script, "exec"), globals_dict)
-if "start_proxy" in globals_dict:
-    globals_dict["start_proxy"] = lambda *a, **k: _Dummy()
-    print("socks patch: start_proxy neutralized", flush=True)
-main = globals_dict.get("main")
-if main is None:
-    sys.exit("main() not found in checkin script")
-result = main()
-sys.exit(result if isinstance(result, int) else 0)
